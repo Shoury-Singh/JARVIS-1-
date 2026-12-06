@@ -25,9 +25,9 @@ class PermissionPolicy:
     def check(self, risk_level: RiskLevel, *, approved: bool = False) -> PermissionDecision:
         if risk_level <= RiskLevel.SAFE:
             return PermissionDecision(True, "This action is allowed by the current policy.")
-        if risk_level == RiskLevel.CONTROLLED and approved:
-            return PermissionDecision(True, "The controlled action was approved.")
+        if approved:
+            return PermissionDecision(True, "The action was approved for this request.")
         return PermissionDecision(
             False,
-            "This action requires an approval flow, which is not enabled in this version.",
+            "This action requires explicit approval.",
         )

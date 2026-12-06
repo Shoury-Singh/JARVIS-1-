@@ -1,42 +1,35 @@
 # JARVIS
 
-JARVIS is a Windows personal AI assistant project. We are building it in small, verifiable stages, with a permission layer kept separate from the assistant's planning logic.
+JARVIS is a Windows personal AI assistant with a permission layer around its tools. It uses a local Ollama model by default and does not execute arbitrary shell commands.
 
-## Current stage
+## Quick start
 
-Stage 1 is a lightweight command-line shell. It supports a small set of explicitly registered tools and does not connect to an AI provider or execute arbitrary commands. Requests are parsed into a fixed intent set; unknown text is never treated as code or a tool name.
-
-## Requirements
-
-- Python 3.11 or newer
-- Windows 11 is the target platform; the starter CLI is standard-library Python
-
-## Run
-
-From this folder, run:
+Requirements: Windows 11, Python 3.11+, and [Ollama for Windows](https://ollama.com/download/windows).
 
 ```powershell
-python main.py
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -e .
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+ollama pull qwen3.5:2b
+.\.venv\Scripts\python.exe main.py
 ```
 
-Enter `help` to see the available commands, `time` to ask JARVIS for the local time, or `exit` to close the session.
+JARVIS opens its desktop companion. Use `.\.venv\Scripts\python.exe main.py --terminal` for the terminal interface. See [Setup](docs/setup.md) for optional features, configuration, and a complete extras list.
 
-Each registered tool has a risk level and allowed argument set. The permission policy denies controlled and sensitive actions unless an approval mechanism is implemented. Tool attempts are written to `logs/audit.jsonl` in UTC. The audit log records tool names and outcomes, but not prompts or tool arguments. The `logs/` directory is excluded from Git.
+## Features
 
-## Project layout
+- English and Hindi text and voice conversations, local speech endpointing, and optional OpenWakeWord listening.
+- Screen questions with an explicit one-time share prompt; attach supported files for contextual summaries.
+- Bounded workspace and personal-file tools, document inspection/editing, web search, and optional Gmail, Slack, and Spotify connectors.
+- Windows settings, CPU/memory/battery status, fixed PowerShell queries, approved active-window controls, clipboard context, and allowlisted Home Assistant controls.
+- Optional system-tray minimization and an opt-in Ctrl+Space microphone hotkey, alongside wake-word listening.
+- Multi-step workflows can run on intervals while the desktop session is active; controlled and sensitive steps always ask for approval.
+- Optional hybrid routing keeps private and quick requests local, with explicit coding/web tasks sent to a configured cloud provider only when online.
+- Developer-only source patch proposals, disabled by default.
 
-```text
-JARVIS/
-├── core/              # Request handling and assistant behavior
-├── config/            # Local application paths and defaults
-├── security/          # Permission decisions, separate from the brain
-├── tools/             # Explicitly registered capabilities
-├── logs/               # Local audit events (created at runtime; ignored by Git)
-├── main.py            # Command-line entry point
-├── pyproject.toml      # Project metadata and optional lint settings
-└── README.md
-```
+See the guides for [voice](docs/voice.md), [connectors](docs/connectors.md), and [troubleshooting](docs/troubleshooting.md).
 
-## Safety boundary
+## Safety summary
 
-Only tools registered in `tools/registry.py` can be called. `core/intent.py` maps known phrases to tool names; user text cannot choose an arbitrary tool. Each tool declares an argument allowlist and risk level, and `security/permissions.py` makes the allow/deny decision. Audit logging is required before an allowed tool runs, so a logging failure prevents execution. The model layer has not been added yet; future model output must go through these same checks rather than receiving direct shell access.
+Only registered tools can run; JARVIS does not execute arbitrary shell commands, PowerShell text, or scripts. Fixed PowerShell queries and UI actions require approval; common destructive controls are blocked from generic UI automation. File deletion, email sending, Home Assistant controls, and other sensitive actions require separate approval. File access is bounded, and audit events record paths without logging full arguments by default. Screen captures, clipboard contents, and attached file contents are shared only after confirmation; document contents are treated as untrusted. Hybrid routing is opt-in; its connectivity checks send no user data, and cloud-bound screen shares disclose their destination first. Self-editing is disabled by default and, when explicitly enabled, creates a tested patch without changing the live project. See the [security model](docs/security-model.md) for details.
